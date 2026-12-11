@@ -139,11 +139,24 @@ async function generic(uid) {
 // telegram @shareapifree for anyone to use). These free VPS nodes are flaky —
 // they sleep/die and come back — so they run as last-resort fallbacks with a
 // short timeout. If any one revives, the site works with zero config.
+// PrimeJack free deployment (mrjackff/FreeFire-Like-API) — GET /like?uid=
+// auto-detects the player's region, so we surface the ACTUAL server used.
+async function primejack(uid) {
+  const { data } = await fetchJson(
+    `https://freefirelikev2.vercel.app/like?uid=${encodeURIComponent(uid)}`, {}, 10000
+  );
+  if (Number(data.status) !== 1) fail(data.message || data.error || 'PrimeJack node rejected the request');
+  const res = normalize({ name: 'Free Node · PrimeJack' }, data);
+  if (data.server_used) res.provider = `Free Node · PrimeJack (${data.server_used})`;
+  return res;
+}
+
 const FALLBACK_NODES = [
   { name: 'Free Node · Arafat', run: genericNode('http://api.arafatcodex.xyz:5004', 'FREE7DAYS', 'Free Node · Arafat', 6000) },
   { name: 'Free Node · Arafat 2', run: genericNode('http://api.arafatcodex.xyz:6112', 'FREE3DAYS', 'Free Node · Arafat 2', 6000) },
   { name: 'Free Node · IP Pool', run: genericNode('http://159.195.243.172:5007', 'free', 'Free Node · IP Pool', 6000) },
   { name: 'Free Node · Freesrv', run: genericNode('http://freefirelike.freesrv.com/api', '68755', 'Free Node · Freesrv', 6000) },
+  { name: 'Free Node · PrimeJack', run: primejack },
 ];
 
 const PROVIDERS = [
