@@ -3,7 +3,7 @@
 UID daalo → bot pool IND server par profile ko like karta hai → before/after counts screen par.
 Website + serverless backend Vercel par, saath me original repo ka **fixed Telegram bot** (`bot/`).
 
-Live site: **TODO-VERCEL-URL** (deploy ke baad fill hoga)
+Live site: **https://ff-like-india.vercel.app** · GitHub: https://github.com/NovaPrime-01/ff-like-india
 
 ---
 
