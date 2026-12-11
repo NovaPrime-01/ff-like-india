@@ -52,6 +52,13 @@ Browser (public/) ──POST /api/like {uid}──▶ Vercel Function (api/like.
 
 > **Sach ye hai:** koi permanent free keyless like-API zinda nahi rehti (frexy, freesrv, freefirelikebotapi — sab dead mile). Isliye pool banaya hai: jis din koi ek key/coupon lag gaya, site turant "working" ho jayegi. Bina key ke site **standby** dikhati hai — fake success kabhi nahi.
 
+### 🔧 Self-hosted backend (`backend/`) — LIVE
+Apna khud ka IND bot-pool backend deploy hai (`backend-lemon-five-57.vercel.app`) jo
+Garena guest accounts se JWT **khud mint** karta hai (OB55 flow: guest grant →
+MajorLogin with `X-GA-SV: 1`, dead `jwt-maker` ko bypass karke). Guest credentials
+sirf `IND_CONFIG` env var me hain (git me nahi). Site ka `LIKE_API_BASE` is backend
+par set hai — pool online hai. Redeploy: `cd backend && vercel deploy --prod`.
+
 ### 🎯 Likes activate karna (1 minute)
 
 1. Kisi ek provider se free/paid key ya coupon lo (links upar).
