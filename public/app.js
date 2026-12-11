@@ -74,8 +74,8 @@ async function refreshStatus() {
       $('statPool').textContent = d.providersConfigured;
     } else {
       pill.dataset.state = 'standby';
-      txt.textContent = 'Pool Standby — API key needed';
-      $('statPool').textContent = '0';
+      txt.textContent = 'Pool Standby — free nodes try honge';
+      $('statPool').textContent = d.fallbackNodes ? d.fallbackNodes + ' free' : '0';
     }
   } catch {
     $('statusPill').dataset.state = 'standby';

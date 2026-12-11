@@ -1,6 +1,6 @@
 // POST /api/like  { "uid": "1234567890" }
 // India (IND) server only — region is hard-locked, never taken from the client.
-const { sendLikes, configuredProviders } = require('./_lib/providers');
+const { sendLikes } = require('./_lib/providers');
 
 const UID_RE = /^\d{6,15}$/;
 const RATE_WINDOW_MS = 60_000;
@@ -57,13 +57,6 @@ module.exports = async (req, res) => {
     });
   }
 
-  if (configuredProviders().length === 0) {
-    return res.status(503).json({
-      ok: false, code: 'NO_PROVIDER',
-      message: 'Bot pool standby pe hai — server par abhi koi like-API key configured nahi hai. Owner ne key lagate hi ye live ho jayega.',
-    });
-  }
-
   try {
     const result = await sendLikes(uid);
     uidLast.set(uid, Date.now());
@@ -79,11 +72,13 @@ module.exports = async (req, res) => {
       sentAt: new Date().toISOString(),
     });
   } catch (err) {
-    const status = err.code === 'NO_PROVIDER' ? 503 : 502;
-    return res.status(status).json({
+    const noPaid = err.noConfigured;
+    return res.status(502).json({
       ok: false, code: err.code || 'UPSTREAM',
       message: err.code === 'ALL_FAILED'
-        ? 'Likes nahi bhej paye — saare bot nodes busy/failed hain. Thodi der baad try karo.'
+        ? (noPaid
+            ? 'Saare free bot nodes abhi down hain — free servers kabhi-kabhi so jate hain, thodi der baad try karo. (Owner API key lagate hi ye pakka chalega.)'
+            : 'Likes nahi bhej paye — saare bot nodes busy/failed hain. Thodi der baad try karo.')
         : err.message,
       detail: err.code === 'ALL_FAILED' ? err.message : undefined,
     });

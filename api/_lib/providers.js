@@ -5,9 +5,9 @@
 
 const TIMEOUT_MS = 25000;
 
-async function fetchJson(url, options = {}) {
+async function fetchJson(url, options = {}, timeoutMs = TIMEOUT_MS) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: ctrl.signal });
     const text = await res.text();
@@ -79,16 +79,38 @@ function couponProvider(base, env, name) {
   };
 }
 
-async function generic(uid) {
-  const base = (process.env.LIKE_API_BASE || '').replace(/\/$/, '');
-  if (!base) return null;
-  let url = `${base}/like?uid=${encodeURIComponent(uid)}&server_name=ind`;
-  if (process.env.LIKE_API_KEY) url += `&key=${encodeURIComponent(process.env.LIKE_API_KEY)}`;
-  const { data } = await fetchJson(url);
-  const okStatus = Number(data.status) === 1 || data.success === true;
-  if (!okStatus) fail(data.message || data.error || 'Generic API rejected the request');
-  return normalize({ name: 'Bot Pool Node' }, data);
+function genericNode(base, key, name, timeoutMs = TIMEOUT_MS) {
+  return async (uid) => {
+    let url = `${base.replace(/\/$/, '')}/like?uid=${encodeURIComponent(uid)}&server_name=ind`;
+    if (key) url += `&key=${encodeURIComponent(key)}`;
+    const { data } = await fetchJson(url, {}, timeoutMs);
+    const okStatus = Number(data.status) === 1 || data.success === true;
+    if (!okStatus) fail(data.message || data.error || 'API rejected the request');
+    return normalize({ name }, data);
+  };
 }
+
+// Env-configured custom node (any schema-compatible /like API).
+const envGeneric = genericNode(
+  process.env.LIKE_API_BASE || '',
+  process.env.LIKE_API_KEY || '',
+  'Bot Pool Node'
+);
+async function generic(uid) {
+  if (!process.env.LIKE_API_BASE) return null;
+  return envGeneric(uid);
+}
+
+// Provider-PUBLISHED free endpoints (keys shared publicly by their owners in
+// telegram @shareapifree for anyone to use). These free VPS nodes are flaky —
+// they sleep/die and come back — so they run as last-resort fallbacks with a
+// short timeout. If any one revives, the site works with zero config.
+const FALLBACK_NODES = [
+  { name: 'Free Node · Arafat', run: genericNode('http://api.arafatcodex.xyz:5004', 'FREE7DAYS', 'Free Node · Arafat', 6000) },
+  { name: 'Free Node · Arafat 2', run: genericNode('http://api.arafatcodex.xyz:6112', 'FREE3DAYS', 'Free Node · Arafat 2', 6000) },
+  { name: 'Free Node · IP Pool', run: genericNode('http://159.195.243.172:5007', 'free', 'Free Node · IP Pool', 6000) },
+  { name: 'Free Node · Freesrv', run: genericNode('http://freefirelike.freesrv.com/api', '68755', 'Free Node · Freesrv', 6000) },
+];
 
 const PROVIDERS = [
   { name: 'EMON AXC', envs: ['EMON_API_KEY'], run: emon },
@@ -103,12 +125,7 @@ function configuredProviders() {
 }
 
 async function sendLikes(uid) {
-  const pool = configuredProviders();
-  if (pool.length === 0) {
-    const e = new Error('No like provider configured. Add an API key/coupon in the server environment (see README).');
-    e.code = 'NO_PROVIDER';
-    throw e;
-  }
+  const pool = [...configuredProviders(), ...FALLBACK_NODES];
   const errors = [];
   for (const p of pool) {
     try {
@@ -120,7 +137,8 @@ async function sendLikes(uid) {
   }
   const e = new Error(errors.join(' | ') || 'All providers failed');
   e.code = 'ALL_FAILED';
+  e.noConfigured = configuredProviders().length === 0;
   throw e;
 }
 
-module.exports = { sendLikes, configuredProviders, PROVIDERS };
+module.exports = { sendLikes, configuredProviders, PROVIDERS, FALLBACK_NODES };

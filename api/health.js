@@ -1,5 +1,5 @@
 // GET /api/health — public status for the frontend pill. Never leaks secrets.
-const { configuredProviders } = require('./_lib/providers');
+const { configuredProviders, FALLBACK_NODES } = require('./_lib/providers');
 
 module.exports = (req, res) => {
   const pool = configuredProviders();
@@ -12,6 +12,7 @@ module.exports = (req, res) => {
     poolOnline: pool.length > 0,
     providersConfigured: pool.length,
     providers: pool.map((p) => p.name),
+    fallbackNodes: FALLBACK_NODES.length,
     time: new Date().toISOString(),
   });
 };
