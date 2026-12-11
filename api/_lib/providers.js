@@ -65,6 +65,40 @@ async function fentas(uid) {
   return normalize({ name: 'Fentas LikeBot' }, data);
 }
 
+// Free Fire Community API — GET /api/v1/likes actually sends likes.
+// Docs: https://developers.freefirecommunity.com/en/docs (Paid with Likes
+// credits; 1 credit/request; credits & Likes-only keys never expire).
+// Requires a non-library User-Agent or the edge firewall returns 403.
+async function ffcLikes(uid) {
+  const key = process.env.FF_LIKES_API_KEY;
+  if (!key) return null;
+  const url = `https://developers.freefirecommunity.com/api/v1/likes?region=ind&uid=${encodeURIComponent(uid)}`;
+  const { data } = await fetchJson(url, {
+    headers: {
+      'x-api-key': key,
+      'User-Agent': 'FFLikeIndia/1.0 (+https://ff-like-india.vercel.app)',
+    },
+  }, 40000);
+  if (Number(data.status) !== 1 || !data.response) {
+    fail(data.message || data.error || `FFC rejected the request${data.code ? ` (${data.code})` : ''}`);
+  }
+  const r = data.response;
+  const before = num(r.LikesbeforeCommand);
+  const after = num(r.LikesafterCommand);
+  let given = num(r.LikesCreditedToAccount ?? r.LikesGivenByAPI);
+  if (given === null && before !== null && after !== null) given = after - before;
+  return {
+    ok: true,
+    provider: 'FFC Likes',
+    uid: String(r.UID ?? uid),
+    nickname: r.PlayerNickname ?? 'Unknown',
+    likesBefore: before,
+    likesAfter: after,
+    likesGiven: given,
+    creditsRemaining: num(data.credits?.remaining),
+  };
+}
+
 function couponProvider(base, env, name) {
   return async (uid) => {
     const coupon = process.env[env];
@@ -113,6 +147,7 @@ const FALLBACK_NODES = [
 ];
 
 const PROVIDERS = [
+  { name: 'FFC Likes', envs: ['FF_LIKES_API_KEY'], run: ffcLikes },
   { name: 'EMON AXC', envs: ['EMON_API_KEY'], run: emon },
   { name: 'Fentas LikeBot', envs: ['FENTAS_USERNAME', 'FENTAS_API_KEY'], run: fentas },
   { name: 'FFLike India', envs: ['FFLIKES_INDIA_COUPON'], run: couponProvider('https://fflikesindia.xyz', 'FFLIKES_INDIA_COUPON', 'FFLike India') },

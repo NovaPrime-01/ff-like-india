@@ -43,6 +43,7 @@ Browser (public/) ──POST /api/like {uid}──▶ Vercel Function (api/like.
 
 | Env var | Provider | Notes |
 |---|---|---|
+| `FF_LIKES_API_KEY` | [developers.freefirecommunity.com](https://developers.freefirecommunity.com/en/docs) — FFC Likes ⭐ | `GET /api/v1/likes?region=ind&uid=` · 1 credit/request · credits & key kabhi expire nahi · pack dashboard se |
 | `EMON_API_KEY` | [api.freefirelike.com](https://api.freefirelike.com/docs) — EMON AXC | `GET /like?key=&uid=` |
 | `FENTAS_USERNAME` + `FENTAS_API_KEY` | [fflike.fentas.com](https://fflike.fentas.com) — LikeBotAPI | `GET /api/like?...&like=100` |
 | `FFLIKES_INDIA_COUPON` | fflikesindia.xyz | `POST /api/send {uid, coupon, region:"IND"}` |

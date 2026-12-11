@@ -69,6 +69,7 @@ module.exports = async (req, res) => {
       likesAfter: result.likesAfter,
       likesGiven: result.likesGiven,
       provider: result.provider,
+      creditsRemaining: result.creditsRemaining ?? null,
       sentAt: new Date().toISOString(),
     });
   } catch (err) {
