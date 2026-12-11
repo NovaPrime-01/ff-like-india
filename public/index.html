@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FF Like India — Free Fire Likes Bot (India Server)</title>
+<meta name="description" content="Free Fire profile par likes bhejo — sirf India (IND) server ke liye. UID daalo, likes bhejo, result turant dekho." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="glow glow-a"></div><div class="glow glow-b"></div>
+
+<header class="nav">
+  <a class="brand" href="/">
+    <span class="brand-mark">FF</span>
+    <span class="brand-text">LIKE <em>INDIA</em></span>
+  </a>
+  <div class="status-pill" id="statusPill" data-state="loading">
+    <span class="dot"></span><span id="statusText">Pool check ho raha hai…</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="eyebrow">🇮🇳 INDIA SERVER ONLY · IND</div>
+    <h1>Free Fire Likes<br/><span class="grad">Turant Bhejo.</span></h1>
+    <p class="sub">Apna Free Fire UID daalo — bot pool tumhari profile par likes bhejega aur
+    before → after count yahi dikhayega. Koi login nahi, koi password nahi.</p>
+  </section>
+
+  <section class="card tool" id="toolCard">
+    <form id="likeForm" novalidate>
+      <label class="field-label" for="uidInput">Free Fire UID</label>
+      <div class="row">
+        <input id="uidInput" name="uid" type="text" inputmode="numeric" autocomplete="off"
+               placeholder="e.g. 1234567890" maxlength="15" aria-label="Free Fire UID" />
+        <button type="button" class="paste-btn" id="pasteBtn">Paste</button>
+      </div>
+      <p class="hint" id="uidHint">UID profile ke naam ke neeche number hota hai. Sirf numbers — 6 se 15 digits.</p>
+
+      <label class="field-label">Server</label>
+      <div class="server-lock">
+        <span class="flag">🇮🇳</span>
+        <span class="server-name">India</span>
+        <span class="server-code">IND</span>
+        <span class="lock-badge">🔒 Fixed</span>
+      </div>
+
+      <button type="submit" class="cta" id="sendBtn">
+        <span class="cta-label">❤️ Likes Bhejo</span>
+        <span class="cta-shine"></span>
+      </button>
+      <p class="micro">Ek request me ~100 likes tak ja sakte hain (upstream pool par depend karta hai).
+      Wahi UID dobara bhejne se pehle 45 seconds ruko.</p>
+    </form>
+
+    <div class="steps" id="steps" hidden>
+      <div class="step" data-step="validate"><span class="step-ico">✓</span> UID validate</div>
+      <div class="step" data-step="connect"><span class="step-ico">✓</span> Bot pool se connect</div>
+      <div class="step" data-step="send"><span class="step-ico">✓</span> Likes bhej rahe hain…</div>
+      <div class="step" data-step="done"><span class="step-ico">✓</span> Done</div>
+    </div>
+
+    <div class="result" id="resultBox" hidden>
+      <div class="result-head">
+        <span class="result-badge" id="resultBadge">✅ SUCCESS</span>
+        <span class="result-time" id="resultTime"></span>
+      </div>
+      <div class="player">
+        <div class="avatar" id="playerAvatar">FF</div>
+        <div>
+          <div class="player-name" id="playerName">—</div>
+          <div class="player-uid">UID: <span id="playerUid">—</span> · 🇮🇳 IND</div>
+        </div>
+      </div>
+      <div class="counts">
+        <div class="count"><label>Pehle</label><strong id="likesBefore">—</strong></div>
+        <div class="count arrow">➔</div>
+        <div class="count"><label>Ab</label><strong id="likesAfter">—</strong></div>
+        <div class="count gained"><label>Mile</label><strong id="likesGiven">—</strong></div>
+      </div>
+      <p class="via" id="viaLine"></p>
+    </div>
+
+    <div class="error-box" id="errorBox" hidden>
+      <strong id="errorTitle">⚠️ Kuch gadbad hai</strong>
+      <p id="errorMsg"></p>
+    </div>
+  </section>
+
+  <section class="stats">
+    <div class="stat"><strong id="statToday">0</strong><span>Aaj tumne bheje</span></div>
+    <div class="stat"><strong id="statTotal">0</strong><span>Kul likes (is device)</span></div>
+    <div class="stat"><strong id="statPool">…</strong><span>Bot pool nodes</span></div>
+  </section>
+
+  <section class="how">
+    <h2>Kaise kaam karta hai?</h2>
+    <div class="how-grid">
+      <article><span class="how-num">01</span><h3>UID daalo</h3><p>Free Fire profile ka public UID copy karke yahan paste karo. Password kabhi mat daalna — ye site password mangti hi nahi hai.</p></article>
+      <article><span class="how-num">02</span><h3>Bot pool likes bhejta hai</h3><p>Server-side bot nodes (guest accounts ka pool) IND server par tumhari profile ko like karte hain. Isliye server pehle se IND fixed hai.</p></article>
+      <article><span class="how-num">03</span><h3>Result turant dekho</h3><p>Request se pehle aur baad ke like counts screen par dikhte hain — jo count dikha, wahi asal me gaya.</p></article>
+    </div>
+  </section>
+
+  <section class="history" id="historySection" hidden>
+    <h2>Tumhari history <small>(sirf tumhare device par)</small></h2>
+    <ul id="historyList"></ul>
+  </section>
+
+  <section class="faq">
+    <h2>Common sawal</h2>
+    <details><summary>Kya ye likes asal me jate hain?</summary><p>Haan — site server-side bot-pool API ko call karti hai. Success tabhi dikhta hai jab pool se pehle/baad ke counts wapas aate hain. Agar pool standby par ho (koi key configured nahi), site seedha bol degi — fake success kabhi nahi dikhayegi.</p></details>
+    <details><summary>Mera account ban ho jayega kya?</summary><p>Likes dusre (bot) accounts se aate hain, tumhare account se nahi — login hi nahi hota. Phir bhi ye ek unofficial tool hai; apni marzi se use karo.</p></details>
+    <details><summary>UID kahan milega?</summary><p>Free Fire kholo → apni profile par tap karo → naam ke neeche jo number dikhta hai, wahi UID hai.</p></details>
+    <details><summary>Server change kar sakte hain?</summary><p>Nahi — ye site sirf India (IND) server ke liye hai. UID bhi sirf IND accounts ka chalega; dusre server ka UID error dega.</p></details>
+    <details><summary>Kitne likes milenge aur kitni baar try kar sakte hain?</summary><p>Ek request me aam taur par ~100 likes tak. Wahi UID 45 second me dobara try nahi hoga, aur Free Fire khud ek din me kisi profile ko milne wale likes par limit lagata hai — limit hit ho to pool "limit reached" bata deta hai.</p></details>
+  </section>
+</main>
+
+<footer>
+  <p><strong>FF Like India</strong> — fan-made unofficial tool. Free Fire™ Garena ka trademark hai; is site ka Garena se koi sambandh nahi hai.</p>
+  <p>Original Telegram bot idea &amp; credit: <a href="https://github.com/itz-paglu/Free-Fire-Like-Bot" target="_blank" rel="noopener">@itz-paglu</a> · @paglu_dev</p>
+</footer>
+
+<script src="/app.js"></script>
+</body>
+</html>
