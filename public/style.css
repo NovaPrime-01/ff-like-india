@@ -92,6 +92,9 @@ a{color:#ffb27a}
 .step.active .step-ico{border-color:var(--org);animation:pulse 1s infinite}
 .step.done{opacity:1;color:#b9ffd9}
 .step.done .step-ico{background:var(--grn);border-color:var(--grn);color:#04150a;font-weight:900}
+.step.failed{opacity:1;color:#ff9aa2}
+.step.failed .step-ico{background:var(--red);border-color:var(--red);color:#fff;font-weight:900}
+.result-badge.warn{color:#ffd27a}
 @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,122,24,.18)}}
 
 .result{margin-top:22px;padding:18px;border-radius:14px;border:1px solid rgba(47,224,122,.4);background:rgba(47,224,122,.07);animation:pop .35s}

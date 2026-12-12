@@ -124,15 +124,29 @@ function genericNode(base, key, name, timeoutMs = TIMEOUT_MS) {
   };
 }
 
-// Env-configured custom node (any schema-compatible /like API).
-const envGeneric = genericNode(
-  process.env.LIKE_API_BASE || '',
-  process.env.LIKE_API_KEY || '',
-  'Bot Pool Node'
-);
+// Env-configured custom node — our self-hosted IND backend (mrjack shape:
+// {player, likes_before, likes_after, likes_added, server_used, status})
+// and generic frexy-shape APIs both work. Long timeouts: cold-start minting
+// takes a while. NOT_FOUND aborts the whole pool (UID simply doesn't exist
+// on IND — trying dead fallbacks after that only wastes time).
 async function generic(uid) {
-  if (!process.env.LIKE_API_BASE) return null;
-  return envGeneric(uid);
+  const base = (process.env.LIKE_API_BASE || '').replace(/\/$/, '');
+  if (!base) return null;
+  let url = `${base}/like?uid=${encodeURIComponent(uid)}&server_name=ind`;
+  if (process.env.LIKE_API_KEY) url += `&key=${encodeURIComponent(process.env.LIKE_API_KEY)}`;
+  const { data } = await fetchJson(url, {}, 35000);
+  if (data.error === 'Player not found' || data.code === 'PLAYER_NOT_FOUND') {
+    const e = new Error('Player not found on IND server');
+    e.code = 'NOT_FOUND';
+    throw e;
+  }
+  const hasCounts = data.likes_before !== undefined || data.LikesbeforeCommand !== undefined;
+  const okStatus = Number(data.status) === 1 || Number(data.status) === 2 || data.success === true;
+  if (!okStatus && !hasCounts) fail(data.message || data.error || 'Bot pool node rejected the request');
+  const res = normalize({ name: 'IND Bot Pool' }, data);
+  res.limitReached = Number(data.status) === 2;
+  if (data.server_used) res.provider = `IND Bot Pool (${data.server_used})`;
+  return res;
 }
 
 // Provider-PUBLISHED free endpoints (keys shared publicly by their owners in
@@ -143,7 +157,7 @@ async function generic(uid) {
 // auto-detects the player's region, so we surface the ACTUAL server used.
 async function primejack(uid) {
   const { data } = await fetchJson(
-    `https://freefirelikev2.vercel.app/like?uid=${encodeURIComponent(uid)}`, {}, 10000
+    `https://freefirelikev2.vercel.app/like?uid=${encodeURIComponent(uid)}`, {}, 5000
   );
   if (Number(data.status) !== 1) fail(data.message || data.error || 'PrimeJack node rejected the request');
   const res = normalize({ name: 'Free Node · PrimeJack' }, data);
@@ -152,10 +166,10 @@ async function primejack(uid) {
 }
 
 const FALLBACK_NODES = [
-  { name: 'Free Node · Arafat', run: genericNode('http://api.arafatcodex.xyz:5004', 'FREE7DAYS', 'Free Node · Arafat', 6000) },
-  { name: 'Free Node · Arafat 2', run: genericNode('http://api.arafatcodex.xyz:6112', 'FREE3DAYS', 'Free Node · Arafat 2', 6000) },
-  { name: 'Free Node · IP Pool', run: genericNode('http://159.195.243.172:5007', 'free', 'Free Node · IP Pool', 6000) },
-  { name: 'Free Node · Freesrv', run: genericNode('http://freefirelike.freesrv.com/api', '68755', 'Free Node · Freesrv', 6000) },
+  { name: 'Free Node · Arafat', run: genericNode('http://api.arafatcodex.xyz:5004', 'FREE7DAYS', 'Free Node · Arafat', 3000) },
+  { name: 'Free Node · Arafat 2', run: genericNode('http://api.arafatcodex.xyz:6112', 'FREE3DAYS', 'Free Node · Arafat 2', 3000) },
+  { name: 'Free Node · IP Pool', run: genericNode('http://159.195.243.172:5007', 'free', 'Free Node · IP Pool', 3000) },
+  { name: 'Free Node · Freesrv', run: genericNode('http://freefirelike.freesrv.com/api', '68755', 'Free Node · Freesrv', 3000) },
   { name: 'Free Node · PrimeJack', run: primejack },
 ];
 
@@ -180,6 +194,7 @@ async function sendLikes(uid) {
       const result = await p.run(uid);
       if (result && result.ok) return result;
     } catch (err) {
+      if (err.code === 'NOT_FOUND') throw err; // definitive answer — stop pool
       errors.push(`${p.name}: ${err.message}`);
     }
   }

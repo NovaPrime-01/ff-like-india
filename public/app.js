@@ -85,21 +85,32 @@ async function refreshStatus() {
 
 // ---- steps UI ------------------------------------------------------------
 const STEP_ORDER = ['validate', 'connect', 'send', 'done'];
+function paintSteps() {
+  stepsBox.querySelectorAll('.step').forEach((el) => {
+    const ico = el.querySelector('.step-ico');
+    ico.textContent = el.classList.contains('done') ? '✓'
+      : el.classList.contains('failed') ? '✗'
+      : el.classList.contains('active') ? '…'
+      : '';
+  });
+}
 function setStep(name) {
   stepsBox.hidden = false;
   let reached = false;
   stepsBox.querySelectorAll('.step').forEach((el) => {
-    el.classList.remove('active', 'done');
+    el.classList.remove('active', 'done', 'failed');
     if (!reached && el.dataset.step === name) { el.classList.add('active'); reached = true; }
     else if (!reached) el.classList.add('done');
   });
+  paintSteps();
 }
 function finishSteps(ok) {
   stepsBox.querySelectorAll('.step').forEach((el) => {
-    el.classList.toggle('done', ok);
-    el.classList.remove('active');
+    if (ok) { el.classList.remove('active', 'failed'); el.classList.add('done'); }
+    else if (el.classList.contains('active')) { el.classList.remove('active'); el.classList.add('failed'); }
   });
-  setTimeout(() => { stepsBox.hidden = true; }, ok ? 1600 : 400);
+  paintSteps();
+  setTimeout(() => { stepsBox.hidden = true; }, ok ? 1600 : 2800);
 }
 
 function showError(title, msg) {
@@ -109,6 +120,14 @@ function showError(title, msg) {
 }
 function showResult(d) {
   errorBox.hidden = true; resultBox.hidden = false;
+  const badge = $('resultBadge');
+  if (d.limitReached) {
+    badge.textContent = '⚠️ Daily Limit';
+    badge.className = 'result-badge warn';
+  } else {
+    badge.textContent = '✅ SUCCESS';
+    badge.className = 'result-badge';
+  }
   $('playerName').textContent = d.nickname || 'Player';
   $('playerAvatar').textContent = (d.nickname || 'FF').trim().slice(0, 2).toUpperCase();
   $('playerUid').textContent = d.uid;
@@ -116,7 +135,8 @@ function showResult(d) {
   $('likesAfter').textContent = fmt(d.likesAfter);
   $('likesGiven').textContent = d.likesGiven === null || d.likesGiven === undefined ? '✓' : '+' + fmt(d.likesGiven);
   $('resultTime').textContent = new Date(d.sentAt || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-  $('viaLine').textContent = d.provider ? `Bot pool node: ${d.provider} · 🇮🇳 IND server` : '🇮🇳 IND server';
+  $('viaLine').textContent = (d.provider ? `Bot pool node: ${d.provider} · 🇮🇳 IND server` : '🇮🇳 IND server')
+    + (d.limitReached ? ' · Is UID ne aaj ke max likes le liye hain — kal dobara try karo.' : '');
 }
 
 function countAnimation(el, to) {
@@ -175,6 +195,7 @@ form.addEventListener('submit', async (e) => {
       finishSteps(false);
       const titles = {
         BAD_UID: '⚠️ Galat UID',
+        NOT_FOUND: '🔍 UID nahi mila',
         RATE_LIMIT: '🐢 Thoda slow',
         COOLDOWN: '⏳ Ruko zara',
         NO_PROVIDER: '🔌 Pool standby hai',

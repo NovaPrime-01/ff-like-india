@@ -69,10 +69,17 @@ module.exports = async (req, res) => {
       likesAfter: result.likesAfter,
       likesGiven: result.likesGiven,
       provider: result.provider,
+      limitReached: !!result.limitReached,
       creditsRemaining: result.creditsRemaining ?? null,
       sentAt: new Date().toISOString(),
     });
   } catch (err) {
+    if (err.code === 'NOT_FOUND') {
+      return res.status(404).json({
+        ok: false, code: 'NOT_FOUND',
+        message: 'Ye UID India (IND) server par nahi mila. UID dhyaan se check karke dobara daalo — sirf IND accounts par likes jayenge.',
+      });
+    }
     const noPaid = err.noConfigured;
     return res.status(502).json({
       ok: false, code: err.code || 'UPSTREAM',

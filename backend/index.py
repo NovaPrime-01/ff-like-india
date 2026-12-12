@@ -121,8 +121,17 @@ def _grant(uid, password):
         timeout=20,
     )
     r.raise_for_status()
-    d = r.json()
+    try:
+        d = r.json()
+    except Exception:
+        d = json.loads(r.content.decode("utf-8", "ignore"))
     return d.get("access_token", ""), d.get("open_id", "")
+
+
+def _txt(v):
+    if isinstance(v, bytes):
+        return v.decode("utf-8", "ignore")
+    return str(v) if v is not None else ""
 
 
 def _major_login(access_token, open_id):
@@ -146,9 +155,10 @@ def _major_login(access_token, open_id):
         if cand:
             f1, f8 = _first(cand, 1), _first(cand, 8)
             if isinstance(f1, int) and isinstance(f8, bytes) and len(f8) > 40 and f8[:3] == b"eyJ":
-                server = _first(cand, 10)
-                lock = _first(cand, 2)
-                return f8.decode(), (lock.decode() if lock else ""), (server.decode() if server else DEFAULT_SERVER)
+                server = _txt(_first(cand, 10))
+                if not server.startswith("http"):
+                    server = DEFAULT_SERVER
+                return f8.decode(), _txt(_first(cand, 2)), server
     raise RuntimeError("JWT not found in MajorLogin response")
 
 
@@ -187,7 +197,7 @@ def get_tokens():
     creds = _load_creds()
     tokens, server = [], None
     if creds:
-        with ThreadPoolExecutor(max_workers=10) as ex:
+        with ThreadPoolExecutor(max_workers=25) as ex:
             for res in ex.map(_mint_one, creds):
                 if res:
                     tokens.append(res[0])
@@ -273,7 +283,7 @@ def like_player():
     like_msg.uid = int(uid); like_msg.region = "IND"
     payload = _aes_encrypt(like_msg.SerializeToString())
 
-    with ThreadPoolExecutor(max_workers=10) as ex:
+    with ThreadPoolExecutor(max_workers=25) as ex:
         list(ex.map(lambda t: _send_one(uid, t, server, payload), tokens))
 
     after_info = _info(uid, tokens[0], server)
